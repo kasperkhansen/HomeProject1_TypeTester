@@ -212,7 +212,9 @@
       var totalCharsTyped = 0;
       for (var w = 0; w < state.typedWords.length; w++) totalCharsTyped += state.typedWords[w].length;
       totalCharsTyped += state.typedWords.length; // spaces between words
-      var netWpm = elapsedSeconds > 0 ? (acc.correct / 5) * (60 / elapsedSeconds) : 0;
+      // Correct chars for net WPM: right letters + spaces (so 100% accuracy => net WPM = raw WPM)
+      var correctChars = acc.correct + state.typedWords.length;
+      var netWpm = elapsedSeconds > 0 ? (correctChars / 5) * (60 / elapsedSeconds) : 0;
       var rawWpm = elapsedSeconds > 0 ? (totalCharsTyped / 5) * (60 / elapsedSeconds) : 0;
       return '<section class="results"><h2>Result</h2><div class="result-stats">' +
         '<div class="stat"><span class="stat-value">' + Math.round(netWpm) + '</span><span class="stat-label">WPM</span></div>' +
