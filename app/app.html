@@ -1,0 +1,419 @@
+<!DOCTYPE html>
+<html lang="en" dir="ltr">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>TypeTester – Speed Typing</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;600&family=Outfit:wght@400;600;700&display=swap" rel="stylesheet" />
+  <style>
+    *, *::before, *::after { box-sizing: border-box; }
+    :root {
+      --bg: #0f0f12;
+      --surface: #1e2128;
+      --surface-dark: #2c3038;
+      --border: #2a2a30;
+      --text: #e4e4e7;
+      --text-muted: #71717a;
+      --typing-text: #8892a4;
+      --typing-text-dim: #4d5566;
+      --accent: #a78bfa;
+      --accent-hover: #c4b5fd;
+      --correct: #22c55e;
+      --wrong: #ef4444;
+      --cursor: #a78bfa;
+    }
+    body { margin: 0; min-height: 100vh; font-family: 'Outfit', system-ui, sans-serif; background: var(--bg); color: var(--text); line-height: 1.5; }
+    #app { max-width: 900px; margin: 0 auto; padding: 2rem 1.5rem; min-height: 100vh; }
+    .header { text-align: center; margin-bottom: 2.5rem; }
+    .header h1 { font-size: 2rem; font-weight: 700; letter-spacing: -0.02em; margin: 0 0 0.25rem 0; background: linear-gradient(135deg, #fff 0%, var(--accent) 100%); -webkit-background-clip: text; -webkit-text-fill-color: transparent; background-clip: text; }
+    .tagline { margin: 0; font-size: 0.95rem; color: var(--text-muted); }
+    .mode-select h2 { font-size: 1.1rem; font-weight: 600; color: var(--text-muted); margin: 0 0 1rem 0; text-align: center; }
+    .mode-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(140px, 1fr)); gap: 0.75rem; }
+    .mode-btn { display: flex; flex-direction: column; align-items: center; gap: 0.25rem; padding: 1rem 0.75rem; background: var(--surface); border: 1px solid var(--border); border-radius: 12px; color: var(--text); font-family: inherit; font-size: 0.95rem; cursor: pointer; transition: border-color 0.15s, background 0.15s, transform 0.1s; }
+    .mode-btn:hover { border-color: var(--accent); background: rgba(167, 139, 250, 0.08); }
+    .mode-btn:active { transform: scale(0.98); }
+    .mode-label { font-weight: 600; }
+    .mode-type { font-size: 0.75rem; color: var(--text-muted); }
+    .test-area { background: var(--surface-dark); border: 1px solid var(--border); border-radius: 12px; padding: 2rem; }
+    .test-header { display: flex; align-items: center; justify-content: space-between; margin-bottom: 1.5rem; }
+    .timer-row { display: flex; align-items: center; gap: 0.75rem; }
+    .timer { font-family: 'JetBrains Mono', monospace; font-size: 1.25rem; font-weight: 600; color: var(--accent); }
+    .timer-hint { font-size: 0.85rem; color: var(--text-muted); }
+    .word-timer { color: var(--text-muted); }
+    .btn-cancel { padding: 0.4rem 0.75rem; background: transparent; border: 1px solid var(--border); border-radius: 8px; color: var(--text-muted); font-family: inherit; font-size: 0.85rem; cursor: pointer; }
+    .btn-cancel:hover { color: var(--text); border-color: var(--text-muted); }
+    .words-display { font-family: 'JetBrains Mono', monospace; font-size: 1.5rem; line-height: 2.2; margin: 0 auto 1.5rem; max-width: 42em; min-height: 6em; word-break: break-word; direction: ltr; text-align: left; color: var(--typing-text); }
+    .word { color: var(--typing-text); }
+    .word-done { color: var(--typing-text-dim); }
+    .word-current { color: var(--text); }
+    .char-correct { color: var(--correct); }
+    .char-wrong { color: var(--wrong); text-decoration: underline; text-decoration-style: wavy; }
+    .char.cursor { border-left: 2px solid var(--cursor); margin-left: -2px; animation: blink 1s step-end infinite; }
+    @keyframes blink { 50% { border-color: transparent; } }
+    .input-wrap { border: 1px solid var(--border); border-radius: 10px; padding: 0.5rem 1rem; background: var(--bg); direction: ltr; unicode-bidi: isolate; }
+    .typing-input { width: 100%; padding: 0; border: none; background: transparent; color: var(--text); font-family: 'JetBrains Mono', monospace; font-size: 1.15rem; outline: none; direction: ltr; }
+    .typing-input::placeholder { color: var(--text-muted); }
+    .results { text-align: center; padding: 2rem 1rem; }
+    .results h2 { font-size: 1.25rem; font-weight: 600; margin: 0 0 1.5rem 0; color: var(--text-muted); }
+    .result-stats { display: flex; justify-content: center; gap: 2.5rem; margin-bottom: 2rem; }
+    .stat { display: flex; flex-direction: column; align-items: center; }
+    .stat-value { font-family: 'JetBrains Mono', monospace; font-size: 2.25rem; font-weight: 600; color: var(--accent); line-height: 1.2; }
+    .stat-label { font-size: 0.85rem; color: var(--text-muted); text-transform: uppercase; letter-spacing: 0.05em; }
+    .btn-primary { padding: 0.75rem 1.5rem; background: var(--accent); border: none; border-radius: 10px; color: var(--bg); font-family: inherit; font-size: 1rem; font-weight: 600; cursor: pointer; transition: background 0.15s, transform 0.1s; }
+    .btn-primary:hover { background: var(--accent-hover); }
+    .btn-primary:active { transform: scale(0.98); }
+    .result-hint { margin: 1rem 0 0 0; font-size: 0.8rem; color: var(--text-muted); }
+  </style>
+</head>
+<body>
+  <div id="app"></div>
+  <script>
+    const WORDS = [
+      'the', 'be', 'of', 'and', 'a', 'to', 'in', 'he', 'have', 'it', 'that', 'for', 'they', 'with', 'as', 'not', 'on', 'she', 'at', 'by',
+      'this', 'we', 'you', 'do', 'but', 'from', 'or', 'which', 'one', 'would', 'all', 'will', 'there', 'say', 'who', 'make', 'when', 'can', 'more', 'if',
+      'no', 'out', 'so', 'up', 'into', 'any', 'her', 'than', 'his', 'could', 'then', 'them', 'these', 'what', 'about', 'their', 'some', 'other', 'time', 'now',
+      'only', 'just', 'over', 'such', 'after', 'most', 'very', 'through', 'where', 'much', 'before', 'right', 'still', 'mean', 'back', 'same', 'two', 'think', 'well', 'also',
+      'way', 'even', 'new', 'first', 'because', 'our', 'work', 'year', 'own', 'see', 'long', 'get', 'come', 'take', 'want', 'use', 'find', 'give', 'tell', 'down',
+      'many', 'should', 'may', 'must', 'thing', 'those', 'life', 'being', 'old', 'while', 'world', 'high', 'might', 'place', 'under', 'number', 'again', 'hand', 'part', 'great',
+      'every', 'small', 'large', 'next', 'never', 'without', 'point', 'home', 'here', 'between', 'both', 'often', 'each', 'last', 'left', 'call', 'day', 'few', 'set', 'need',
+      'kind', 'off', 'show', 'three', 'end', 'put', 'another', 'head', 'turn', 'keep', 'let', 'begin', 'seem', 'got', 'run', 'going', 'know', 'line', 'made', 'too',
+      'good', 'man', 'little', 'us', 'your', 'did', 'my', 'been', 'has', 'its', 'people', 'way', 'fact', 'over', 'name', 'very', 'just', 'form', 'sentence', 'help',
+      'low', 'different', 'move', 'change', 'picture', 'try', 'once', 'animal', 'mother', 'near', 'build', 'self', 'earth', 'father', 'country', 'always', 'school', 'thought', 'away'
+    ];
+    function getRandomWords(count) {
+      const shuffled = [...WORDS].sort(() => Math.random() - 0.5);
+      return shuffled.slice(0, count);
+    }
+
+    const MODES = [
+      { id: '10', label: '10 words', type: 'words', value: 10 },
+      { id: '25', label: '25 words', type: 'words', value: 25 },
+      { id: '50', label: '50 words', type: 'words', value: 50 },
+      { id: '15s', label: '15 seconds', type: 'time', value: 15 },
+      { id: '30s', label: '30 seconds', type: 'time', value: 30 },
+      { id: '60s', label: '60 seconds', type: 'time', value: 60 },
+    ];
+
+    let state = {
+      mode: null,
+      words: [],
+      currentWordIndex: 0,
+      input: '',
+      typedWords: [], // what they typed for each completed word (for accuracy + go back)
+      startTime: null,
+      endTime: null,
+      timerInterval: null,
+      timeLimit: null,
+      status: 'idle',
+    };
+
+    const app = document.getElementById('app');
+
+    function escapeHtml(s) {
+      const div = document.createElement('div');
+      div.textContent = s;
+      return div.innerHTML;
+    }
+
+    function formatElapsed(ms) {
+      const sec = Math.floor(ms / 1000);
+      const min = Math.floor(sec / 60);
+      const s = sec % 60;
+      return min > 0 ? min + ':' + String(s).padStart(2, '0') : sec + 's';
+    }
+
+    function highlightCurrentWord(word, input) {
+      let html = '';
+      for (let i = 0; i < word.length; i++) {
+        const char = word[i];
+        const typed = input[i];
+        const correct = typed === char;
+        const isCursor = i === input.length;
+        let cls = 'char';
+        if (i < input.length) cls += correct ? ' char-correct' : ' char-wrong';
+        if (isCursor) cls += ' cursor';
+        html += '<span class="' + cls + '">' + escapeHtml(char) + '</span>';
+      }
+      if (input.length > word.length) {
+        html += '<span class="char char-wrong cursor">|</span>';
+      }
+      return html || '&nbsp;';
+    }
+
+    function renderModeSelect() {
+      return '<section class="mode-select"><h2>Choose a mode</h2><div class="mode-grid">' +
+        MODES.map(function(m) {
+          return '<button class="mode-btn" data-mode-id="' + m.id + '"><span class="mode-label">' + m.label + '</span><span class="mode-type">' + (m.type === 'words' ? 'type X words' : 'type as many as you can') + '</span></button>';
+        }).join('') +
+        '</div></section>';
+    }
+
+    function getWordsHtml() {
+      const wordsToShow = state.words;
+      const currentIndex = state.currentWordIndex;
+      return wordsToShow.map(function(word, i) {
+        let className = 'word';
+        if (i < currentIndex) className += ' word-done';
+        else if (i === currentIndex) className += ' word-current';
+        var display;
+        if (i === currentIndex) {
+          display = highlightCurrentWord(word, state.input);
+        } else if (i < currentIndex && state.typedWords[i] !== undefined) {
+          display = highlightCurrentWord(word, state.typedWords[i]);
+        } else {
+          display = word;
+        }
+        return '<span class="' + className + '" data-index="' + i + '">' + display + '</span>';
+      }).join(' ');
+    }
+
+    function getTimerHtml() {
+      const isTimed = state.mode.type === 'time';
+      if (state.status === 'running' && isTimed) {
+        return '<div class="timer-row"><span class="timer">' + state.timeLimit + 's</span>' + (state.startTime === null ? '<span class="timer-hint">Start typing to begin</span>' : '') + '</div>';
+      }
+      if (state.status === 'running') {
+        if (state.startTime === null) return '<div class="timer word-timer">0s</div>';
+        return '<div class="timer word-timer">' + formatElapsed(Date.now() - state.startTime) + '</div>';
+      }
+      return '';
+    }
+
+    function renderTest() {
+      const timerDisplay = getTimerHtml();
+      return '<section class="test-area" id="test-area"><div class="test-header">' + timerDisplay + '<button type="button" class="btn-cancel" id="cancel-test">Cancel</button></div>' +
+        '<div class="words-display" id="words-display">' + getWordsHtml() + '</div>' +
+        '<div class="input-wrap"><input type="text" id="typing-input" class="typing-input" autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false" dir="ltr" placeholder="' + (state.status === 'running' ? 'Start typing...' : '...') + '" value="' + escapeHtml(state.input) + '" /></div></section>';
+    }
+
+    function getAccuracy() {
+      if (state.typedWords.length === 0) return { correct: 0, total: 0, pct: 100 };
+      var correct = 0, total = 0;
+      for (var i = 0; i < state.typedWords.length; i++) {
+        var target = state.words[i];
+        var typed = state.typedWords[i] || '';
+        total += target.length;
+        for (var j = 0; j < target.length; j++) {
+          if (typed[j] === target[j]) correct++;
+        }
+      }
+      var pct = total > 0 ? Math.round((correct / total) * 100) : 100;
+      return { correct: correct, total: total, pct: pct };
+    }
+
+    function renderResults() {
+      const elapsedMs = state.endTime - state.startTime;
+      const elapsedSeconds = elapsedMs / 1000;
+      const wordsCompleted = state.typedWords.length;
+      const acc = getAccuracy();
+      // MonkeyType-style: 1 word = 5 characters. WPM = (correct chars / 5) * (60 / time in seconds)
+      var totalCharsTyped = 0;
+      for (var w = 0; w < state.typedWords.length; w++) totalCharsTyped += state.typedWords[w].length;
+      totalCharsTyped += state.typedWords.length; // spaces between words
+      var netWpm = elapsedSeconds > 0 ? (acc.correct / 5) * (60 / elapsedSeconds) : 0;
+      var rawWpm = elapsedSeconds > 0 ? (totalCharsTyped / 5) * (60 / elapsedSeconds) : 0;
+      return '<section class="results"><h2>Result</h2><div class="result-stats">' +
+        '<div class="stat"><span class="stat-value">' + Math.round(netWpm) + '</span><span class="stat-label">WPM</span></div>' +
+        '<div class="stat"><span class="stat-value">' + Math.round(rawWpm) + '</span><span class="stat-label">raw WPM</span></div>' +
+        '<div class="stat"><span class="stat-value">' + acc.pct + '%</span><span class="stat-label">accuracy</span></div>' +
+        '<div class="stat"><span class="stat-value">' + wordsCompleted + '</span><span class="stat-label">words</span></div>' +
+        '<div class="stat"><span class="stat-value">' + elapsedSeconds.toFixed(1) + 's</span><span class="stat-label">time</span></div>' +
+        '</div><button type="button" class="btn-primary" id="try-again">Try again</button><p class="result-hint">Tab to restart test</p></section>';
+    }
+
+    function render() {
+      const modeSelect = state.status === 'idle';
+      const showTest = state.mode && (state.status === 'running' || state.status === 'finished');
+      const showResults = state.status === 'finished';
+
+      // While typing: only update words display and timer; do NOT replace the input (keeps cursor in place)
+      if (showTest && state.status === 'running') {
+        var testArea = document.getElementById('test-area');
+        if (testArea) {
+          var wordsDisplay = document.getElementById('words-display');
+          var header = testArea.querySelector('.test-header');
+          var inputEl = document.getElementById('typing-input');
+          if (wordsDisplay) wordsDisplay.innerHTML = getWordsHtml();
+          if (header) header.innerHTML = getTimerHtml() + '<button type="button" class="btn-cancel" id="cancel-test">Cancel</button>';
+          if (inputEl) inputEl.value = state.input;
+          return;
+        }
+      }
+
+      app.innerHTML = '<header class="header"><h1>TypeTester</h1><p class="tagline">Speed typing – no install needed</p></header>' +
+        (modeSelect ? renderModeSelect() : '') +
+        (showTest ? renderTest() : '') +
+        (showResults ? renderResults() : '');
+      if (showTest) {
+        const inputEl = document.getElementById('typing-input');
+        const wordsEl = document.getElementById('words-display');
+        if (wordsEl) {
+          wordsEl.setAttribute('dir', 'ltr');
+          wordsEl.style.direction = 'ltr';
+          wordsEl.style.unicodeBidi = 'isolate';
+        }
+        if (inputEl) {
+          inputEl.setAttribute('dir', 'ltr');
+          inputEl.style.direction = 'ltr';
+          inputEl.style.unicodeBidi = 'isolate';
+          inputEl.focus();
+          inputEl.addEventListener('input', onInput);
+          inputEl.addEventListener('keydown', onKeyDown);
+        }
+      }
+    }
+
+    function startTest(modeId) {
+      if (state.timerInterval) {
+        clearInterval(state.timerInterval);
+        state.timerInterval = null;
+      }
+      const mode = MODES.find(function(m) { return m.id === modeId; });
+      if (!mode) return;
+      const wordCount = mode.type === 'words' ? mode.value : 100;
+      state = {
+        mode: mode,
+        words: getRandomWords(wordCount),
+        currentWordIndex: 0,
+        input: '',
+        typedWords: [],
+        startTime: null,
+        endTime: null,
+        timerInterval: null,
+        timeLimit: mode.type === 'time' ? mode.value : null,
+        status: 'running',
+      };
+      render();
+    }
+
+    function onInput(e) {
+      const input = e.target.value;
+      const isSpace = input.endsWith(' ');
+      let newInput = input.trimEnd();
+      const currentWord = state.words[state.currentWordIndex];
+      if (state.mode.type === 'time' && state.timerInterval === null && newInput.length > 0) {
+        state.startTime = Date.now();
+        state.timerInterval = setInterval(tickTimedMode, 100);
+      }
+      if (state.mode.type === 'words' && state.startTime === null && newInput.length > 0) {
+        state.startTime = Date.now();
+      }
+      if (isSpace && newInput.length > 0) {
+        const typedWord = newInput.replace(/\s/g, '');
+        state.typedWords.push(typedWord);
+        state.currentWordIndex++;
+        state.input = '';
+        e.target.value = '';
+        newInput = '';
+        if (state.mode.type === 'words' && state.currentWordIndex >= state.mode.value) {
+          finishTest();
+          return;
+        }
+      } else {
+        state.input = newInput;
+        // Word mode: end test when last word is typed correctly (no space needed)
+        if (state.mode.type === 'words' && state.currentWordIndex === state.mode.value - 1 && newInput === currentWord) {
+          state.typedWords.push(newInput);
+          finishTest();
+          return;
+        }
+      }
+      render();
+      const inputEl = document.getElementById('typing-input');
+      if (inputEl) {
+        inputEl.value = state.input;
+        var len = state.input.length;
+        inputEl.setSelectionRange(len, len);
+        inputEl.addEventListener('input', onInput);
+        inputEl.addEventListener('keydown', onKeyDown);
+      }
+    }
+
+    function onKeyDown(e) {
+      if (e.key === 'Tab') {
+        e.preventDefault();
+        if (state.mode && (state.status === 'finished' || state.status === 'running')) {
+          startTest(state.mode.id);
+          return;
+        }
+        return;
+      }
+      if (e.key === 'Escape') {
+        cancelTest();
+        return;
+      }
+      // Backspace at start of word: go back to previous word to fix it
+      if (e.key === 'Backspace' && state.input.length === 0 && state.currentWordIndex > 0 && state.typedWords.length > 0) {
+        e.preventDefault();
+        state.currentWordIndex--;
+        state.input = state.typedWords.pop();
+        render();
+        var inputEl = document.getElementById('typing-input');
+        if (inputEl) {
+          inputEl.value = state.input;
+          inputEl.setSelectionRange(state.input.length, state.input.length);
+          inputEl.focus();
+          inputEl.addEventListener('input', onInput);
+          inputEl.addEventListener('keydown', onKeyDown);
+        }
+      }
+    }
+
+    function tickTimedMode() {
+      if (state.status !== 'running' || state.mode.type !== 'time') return;
+      const elapsed = (Date.now() - state.startTime) / 1000;
+      state.timeLimit = Math.max(0, Math.ceil(state.mode.value - elapsed));
+      if (state.timeLimit <= 0) {
+        clearInterval(state.timerInterval);
+        state.timerInterval = null;
+        finishTest();
+      }
+      render();
+      const inputEl = document.getElementById('typing-input');
+      if (inputEl) {
+        inputEl.focus();
+        inputEl.addEventListener('input', onInput);
+        inputEl.addEventListener('keydown', onKeyDown);
+      }
+    }
+
+    function finishTest() {
+      state.endTime = Date.now();
+      if (state.timerInterval) {
+        clearInterval(state.timerInterval);
+        state.timerInterval = null;
+      }
+      if (state.mode.type === 'words' && state.startTime === null) state.startTime = state.endTime;
+      state.status = 'finished';
+      render();
+      var tryAgain = document.getElementById('try-again');
+      if (tryAgain) tryAgain.addEventListener('click', reset);
+    }
+
+    function cancelTest() {
+      if (state.timerInterval) clearInterval(state.timerInterval);
+      state.status = 'idle';
+      state.mode = null;
+      render();
+    }
+
+    function reset() {
+      state = { mode: null, words: [], currentWordIndex: 0, input: '', typedWords: [], startTime: null, endTime: null, timerInterval: null, timeLimit: null, status: 'idle' };
+      render();
+    }
+
+    app.addEventListener('click', function(e) {
+      const modeBtn = e.target.closest('.mode-btn');
+      if (modeBtn) {
+        startTest(modeBtn.dataset.modeId);
+        return;
+      }
+      if (e.target.id === 'cancel-test') cancelTest();
+    });
+
+    render();
+  </script>
+</body>
+</html>
