@@ -87,4 +87,3 @@ Type `Y` if asked to confirm. Then run `npm -v` again.
 
 - **Tab** – Restart the current test (same mode, new words).
 - **Escape** – Cancel test and return to mode selection.
-- **Backspace** at the start of a word – Go back to the previous word to fix it.

@@ -208,14 +208,18 @@
       const elapsedSeconds = elapsedMs / 1000;
       const wordsCompleted = state.typedWords.length;
       const acc = getAccuracy();
-      // MonkeyType-style: 1 word = 5 characters. WPM = (correct chars / 5) * (60 / time in seconds)
+      // WPM formula (both net and raw): (Characters / 5) × (60 / Time in Seconds)
       var totalCharsTyped = 0;
       for (var w = 0; w < state.typedWords.length; w++) totalCharsTyped += state.typedWords[w].length;
       totalCharsTyped += state.typedWords.length; // spaces between words
-      // Correct chars for net WPM: right letters + spaces (so 100% accuracy => net WPM = raw WPM)
-      var correctChars = acc.correct + state.typedWords.length;
-      var netWpm = elapsedSeconds > 0 ? (correctChars / 5) * (60 / elapsedSeconds) : 0;
-      var rawWpm = elapsedSeconds > 0 ? (totalCharsTyped / 5) * (60 / elapsedSeconds) : 0;
+      var rawWpm = elapsedSeconds > 0 ? (totalCharsTyped / 5) * (60 / elapsedSeconds) : 0; // all characters
+      var correctCharsForWpm = 0; // only from fully correct words (wrong word = 0 toward WPM)
+      for (var w = 0; w < state.typedWords.length; w++) {
+        if (state.typedWords[w] === state.words[w]) {
+          correctCharsForWpm += state.words[w].length + 1; // word + space
+        }
+      }
+      var netWpm = elapsedSeconds > 0 ? (correctCharsForWpm / 5) * (60 / elapsedSeconds) : 0; // correct characters only
       return '<section class="results"><h2>Result</h2><div class="result-stats">' +
         '<div class="stat"><span class="stat-value">' + Math.round(netWpm) + '</span><span class="stat-label">WPM</span></div>' +
         '<div class="stat"><span class="stat-value">' + Math.round(rawWpm) + '</span><span class="stat-label">raw WPM</span></div>' +
@@ -227,7 +231,7 @@
 
     function render() {
       const modeSelect = state.status === 'idle';
-      const showTest = state.mode && (state.status === 'running' || state.status === 'finished');
+      const showTest = state.mode && state.status === 'running'; // hide test area when finished so input is disabled
       const showResults = state.status === 'finished';
 
       // While typing: only update words display and timer; do NOT replace the input (keeps cursor in place)
@@ -345,21 +349,6 @@
       if (e.key === 'Escape') {
         cancelTest();
         return;
-      }
-      // Backspace at start of word: go back to previous word to fix it
-      if (e.key === 'Backspace' && state.input.length === 0 && state.currentWordIndex > 0 && state.typedWords.length > 0) {
-        e.preventDefault();
-        state.currentWordIndex--;
-        state.input = state.typedWords.pop();
-        render();
-        var inputEl = document.getElementById('typing-input');
-        if (inputEl) {
-          inputEl.value = state.input;
-          inputEl.setSelectionRange(state.input.length, state.input.length);
-          inputEl.focus();
-          inputEl.addEventListener('input', onInput);
-          inputEl.addEventListener('keydown', onKeyDown);
-        }
       }
     }
 
